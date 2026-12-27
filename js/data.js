@@ -4,7 +4,7 @@ export const RSUN = 7.3535e-8, REARTH = 6.734e-10, AU = 1.5813e-5, KM = 1 / 9.46
 const rs = m => m * 2.953 * KM; // радиус Шварцшильда для массы m Солнц
 
 export const CATS = {
-  star: 'Звёзды', planet: 'Планеты у других звёзд', nebula: 'Туманности', cluster: 'Звёздные скопления',
+  solar: 'Солнечная система', system: 'Планетные системы', star: 'Звёзды', planet: 'Планеты у других звёзд', nebula: 'Туманности', cluster: 'Звёздные скопления',
   extreme: 'Чёрные дыры и пульсары', galaxy: 'Галактики', big: 'Самое большое', home: 'Наш дом',
 };
 
@@ -213,7 +213,7 @@ export const OBJECTS = [
     facts: ['Он появился через 380 тысяч лет после Большого взрыва.', 'Он приходит со всех сторон сразу. Его температура около −270 °C.', 'Это не стена: дальше космос продолжается, но его свет до нас не дошёл.'] },
 ];
 
-export const TOUR = ['earth', 'proxima-b', 'sirius', 'betelgeuse', 'orion', 'eagle', 'crab-pulsar', 'sgr-a', 'milky-way', 'andromeda', 'antennae', 'cmb'];
+export const TOUR = ['earth', 'sys-solar', 'saturn', 'proxima-b', 'sys-trappist-1', 'sirius', 'betelgeuse', 'orion', 'eagle', 'crab-pulsar', 'sgr-a', 'milky-way', 'andromeda', 'antennae', 'cmb'];
 
 // Классы звёзд для программных звёзд: [класс, T мин, T макс, R мин, R макс (Солнц), доля, слои, название, рассказ]
 export const CLASSES = [

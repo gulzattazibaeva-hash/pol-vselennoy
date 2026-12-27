@@ -6,7 +6,7 @@
 <title>Пол-Вселенной</title>
 <meta name="description" content="Полёт в 3D от Земли до края видимой Вселенной. Нажми на звезду, туманность или галактику и узнай, что это такое." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@500;700&display=swap" />
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@500;700&display=swap" />
 <link rel="stylesheet" href="../css/style.css" />
 <script type="importmap">
 { "imports": { "three": "../vendor/three/three.module.js" } }
@@ -17,15 +17,17 @@
 <div id="labels"></div>
 <header>
   <p class="logo">Пол-Вселенной</p>
+  <div id="search" role="search">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg>
+    <input id="q" type="search" placeholder="Поиск: Сатурн, Сириус, Орион" aria-label="Поиск по космосу" aria-controls="panel" aria-expanded="false" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" />
+    <button id="qx" hidden aria-label="Закрыть поиск">×</button>
+  </div>
   <nav>
-    <button id="find" aria-expanded="false" aria-controls="panel">Найти объект</button>
     <button id="tourb">Экскурсия</button>
     <button id="rand">Случайный</button>
   </nav>
 </header>
-<aside id="panel" hidden aria-label="Поиск объектов">
-  <button class="x" aria-label="Закрыть поиск">×</button>
-  <input id="q" type="search" placeholder="Например, Сириус" aria-label="Название объекта" autocomplete="off" />
+<aside id="panel" hidden aria-label="Результаты поиска">
   <div id="cats"></div>
   <ul id="list"></ul>
 </aside>
@@ -34,7 +36,7 @@
 <p id="hint"><span class="pc">Крути мышкой, приближай колёсиком. Нажми на любую точку.</span><span class="ph">Крути пальцем, приближай двумя. Нажми на любую точку.</span></p>
 <footer>
   <div id="scale"><i></i><span></span></div>
-  <div id="levels"><button>Земля</button><button>Звёзды рядом</button><button>Млечный Путь</button><button>Галактики</button><button>Всё</button></div>
+  <div id="levels"><button>Земля</button><button>Планеты</button><button>Звёзды</button><button>Млечный Путь</button><button>Галактики</button><button>Всё</button></div>
   <div id="zoom"><button id="out" aria-label="Отдалить">−</button><button id="in" aria-label="Приблизить">+</button></div>
 </footer>
 <div id="loader"><p>Зажигаем звёзды…</p></div>

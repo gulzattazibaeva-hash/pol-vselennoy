@@ -1,7 +1,7 @@
 // 3D-модели объектов. Каждая модель имеет радиус 1, настоящий размер задаёт app.js через масштаб группы.
 import * as THREE from 'three';
 
-export const shared = { uPx: { value: 900 }, uTime: { value: 0 } };
+export const shared = { uPx: { value: 900 }, uTime: { value: 0 }, low: false };
 
 export function rng(seed) {
   let a = seed >>> 0;
@@ -78,7 +78,7 @@ function glow(color, size, opacity = 1) {
 }
 
 // ───── шары с разрезом ─────
-const SPHERE = new THREE.SphereGeometry(1, 96, 64);
+const SPHERE = new THREE.SphereGeometry(1, 72, 48);
 const FACE = (() => { const g = new THREE.PlaneGeometry(1, 2); g.translate(.5, 0, 0); return g; })();
 const V_SPH = 'varying vec3 vP,vN,vV; void main(){ vP=position; vec4 mv=modelViewMatrix*vec4(position,1.); vN=normalize(normalMatrix*normal); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }';
 const CUT = 'if(uCut>.5&&vP.x>0.&&vP.z>0.) discard;';
@@ -86,7 +86,7 @@ const CUT = 'if(uCut>.5&&vP.x>0.&&vP.z>0.) discard;';
 function ball(fragment, uniforms, layers) {
   const g = new THREE.Group(), spin = new THREE.Group(); g.add(spin);
   const u = { uCut: { value: 0 }, uTime: shared.uTime, ...uniforms };
-  const body = new THREE.Mesh(SPHERE, new THREE.ShaderMaterial({ uniforms: u, vertexShader: V_SPH, fragmentShader: `varying vec3 vP,vN,vV; uniform float uCut,uTime; ${NOISE} ${fragment}` }));
+  const body = new THREE.Mesh(SPHERE, new THREE.ShaderMaterial({ uniforms: u, vertexShader: V_SPH, fragmentShader: `varying vec3 vP,vN,vV; uniform float uCut,uTime; ${shared.low ? NOISE.replace('i<4', 'i<3').replace('return v;', 'return v*1.07;') : NOISE} ${fragment}` }));
   spin.add(body);
   const faces = new THREE.Group(); faces.visible = false; spin.add(faces);
   if (layers?.[0]?.[1]) {
@@ -108,9 +108,9 @@ function finish(b, halo) {
     group: b.group, canCut: b.faces.children.length > 0,
     update(dt) { if (!cut) b.spin.rotation.y += dt * b.speed; b.tick?.(); },
     cut(on, camDir) {
-      cut = on; b.u.uCut.value = on ? 1 : 0; b.faces.visible = on; if (halo) halo.visible = !on;
+      cut = on; if (b.ring) b.ring.visible = !on; b.u.uCut.value = on ? 1 : 0; b.faces.visible = on; if (halo) halo.visible = !on;
       if (on) { const inv = camDir.clone().applyQuaternion(b.group.quaternion.clone().invert()); b.spin.rotation.y = Math.atan2(inv.x, inv.z) - Math.PI / 4; }
-    }, setSun: v => { if (b.u.uSun) b.u.uSun.value.copy(v); },
+    }, setSun: v => { if (b.u.uSun) b.u.uSun.value.copy(v); if (b.ring) b.ring.material.uniforms.uSunL.value.copy(v).applyQuaternion(b.group.quaternion.clone().invert()); },
   };
 }
 
@@ -125,17 +125,41 @@ export function star(o) {
   return finish(b, h);
 }
 
+const CRATER = `
+float cr(vec3 p){ vec3 i=floor(p-.5); float v=0.; for(int k=0;k<8;k++){ vec3 g=i+vec3(float(k&1),float((k>>1)&1),float(k>>2)); vec3 q=g+.5+.45*(vec3(h3(g+61.),h3(g+93.7),h3(g+127.3))-.5); float r=.16+.26*h3(g+171.1), d=length(p-q)/r; v+=smoothstep(.75,1.,d)*smoothstep(1.35,1.,d)*.6-smoothstep(.95,.6,d)*.42; } return v; }`;
+const AIR = { venus: 1, mars: .35, jupiter: .6, saturn: .5, uranus: 1, neptune: 1, titan: 1.4, ocean: 1, gas: .8, hotgas: 0, blue: 1 };
 export function planet(o) {
   const S = {
+    moon: 'float n=fbm(p*2.2), d=fbm(p*11.); c=uTint*(.52+.5*d+.22*n)*(1.-.38*smoothstep(.5,.64,n)); c*=1.+.42*cr(p*4.)+.3*cr(p*10.+7.); ',
+    icy: `float n=fbm(p*3.), v=abs(fbm(p*3.4+9.)-.5), w=abs(fbm(p*6.+3.)-.5); c=uTint*(.78+.35*n); c=mix(c,${o.id === 'europa' ? 'vec3(.55,.33,.22)' : 'vec3(.5,.66,.82)'}*uTint,(smoothstep(.022,.0,v)+.6*smoothstep(.016,.0,w))*.62); `,
+    venus: 'float n=fbm(p*vec3(1.6,4.5,1.6)+fbm(p*3.+uTime*.01)*1.3); c=mix(vec3(.72,.52,.28),vec3(1.,.93,.74),smoothstep(.22,.72,n)); ',
+    mars: 'float n=fbm(p*2.1+4.), d=fbm(p*9.); c=mix(vec3(.42,.2,.12),vec3(.86,.47,.27),smoothstep(.32,.62,n+.25*d-.1)); c*=.85+.3*d+.16*cr(p*7.); c=mix(c,vec3(.97,.95,.93),smoothstep(.965,.985,abs(p.y)+.03*d)); ',
+    jupiter: 'float y=p.y+.035*(fbm(p*vec3(5.,14.,5.)+uTime*.006)-.5); float s=.5+.5*sin(y*21.+1.2*sin(y*9.)); c=mix(vec3(.63,.41,.28),vec3(.95,.87,.76),smoothstep(.2,.75,s)); c=mix(c,vec3(.6,.55,.52),smoothstep(.72,.95,abs(p.y))*.7); c*=.8+.38*fbm(p*vec3(6.,26.,6.)+uTime*.01); vec2 g=vec2(atan(p.z,p.x)*.93,p.y+.37)/vec2(.27,.125); float e2=dot(g,g); c=mix(c,vec3(.9,.8,.7),smoothstep(1.9,1.,e2)*.7); c=mix(c,vec3(.78,.33,.2),smoothstep(1.,.55,e2)); ',
+    saturn: 'float y=p.y+.02*fbm(p*vec3(3.,9.,3.)); float s=.5+.5*sin(y*17.+sin(y*7.)); c=mix(vec3(.76,.62,.42),vec3(.97,.89,.68),s); c*=.92+.14*fbm(p*vec3(4.,24.,4.)); ',
+    uranus: 'c=mix(vec3(.58,.84,.88),vec3(.76,.93,.94),smoothstep(-.2,1.,p.y)); c*=.97+.06*fbm(p*vec3(2.,9.,2.)); ',
+    neptune: 'float n=fbm(p*vec3(2.,9.,2.)+uTime*.01), w=fbm(p*vec3(3.,22.,3.)+5.); c=uTint*(.62+.55*n); c=mix(c,vec3(1.),smoothstep(.62,.75,w)*.45); ',
+    pluto: 'float n=fbm(p*2.4), d=fbm(p*10.); c=mix(vec3(.4,.24,.17),vec3(.88,.76,.62),smoothstep(.3,.62,n+.2*d)); vec3 q=normalize(p)-normalize(vec3(.75,.1,.65)); float t=length(q*vec3(1.,.85,1.))-.42-.08*d; c=mix(c,vec3(.97,.93,.86),smoothstep(.03,-.03,t)); ',
+    io: 'float n=fbm(p*3.), d=fbm(p*8.+2.), k=cr(p*4.5); c=mix(vec3(.93,.8,.32),vec3(.97,.93,.72),n); c=mix(c,vec3(.72,.38,.14),smoothstep(.55,.72,d)); c=mix(c,vec3(.13,.09,.07),smoothstep(-.22,-.38,k)); ',
+    titan: 'c=vec3(.89,.6,.25)*(.93+.12*fbm(p*vec3(1.5,5.,1.5))); ',
+    hotgas: 'float y=p.y*7.+fbm(p*vec3(2.,7.,2.)+uTime*.015)*2.; float s=sin(y)*.5+.5; c=mix(vec3(.34,.12,.1),vec3(.72,.38,.24),s); c*=.8+.4*fbm(p*vec3(4.,18.,4.)); e=vec3(.8,.22,.06)*(.12+.3*(1.-s)*fbm(p*5.)); ',
     rock: 'float n=fbm(p*2.6), d=fbm(p*9.); c=mix(vec3(.28,.16,.12),vec3(.68,.42,.29),n+.3*d-.1); ',
     ocean: 'float n=fbm(p*2.2), w=fbm(p*4.+vec3(uTime*.01)); c=mix(vec3(.05,.16,.28),vec3(.36,.27,.2),smoothstep(.5,.56,n)); c=mix(c,vec3(.88,.8,.76),smoothstep(.55,.75,w)); ',
     lava: 'float n=fbm(p*3.), v=abs(fbm(p*5.+uTime*.01)-.47); c=mix(vec3(.09,.05,.05),vec3(.24,.12,.1),n); e=vec3(1.,.36,.06)*smoothstep(.07,.0,v)*1.4+vec3(1.,.22,.02)*smoothstep(.5,.7,n)*.8; ',
     gas: 'float y=p.y*7.+fbm(p*vec3(2.,7.,2.)+uTime*.01)*1.8; float s=sin(y)*.5+.5; c=mix(vec3(.55,.36,.25),vec3(.92,.78,.6),s); c*=.85+.3*fbm(p*vec3(4.,18.,4.)); ',
     blue: 'float y=p.y*6.+fbm(p*vec3(2.,6.,2.)+uTime*.02)*2.2; float s=sin(y)*.5+.5; c=mix(vec3(.06,.2,.55),vec3(.45,.68,.95),s); c*=.85+.3*fbm(p*vec3(5.,16.,5.)); ',
   }[o.look];
-  const b = ball(`uniform vec3 uSun; void main(){ ${CUT} vec3 p=vP,c,e=vec3(0.); ${S}
+  const b = ball(`uniform vec3 uSun,uTint; uniform float uAir; ${/cr\(/.test(S) ? CRATER : ''} void main(){ ${CUT} vec3 p=vP,c,e=vec3(0.); ${S}
       float l=max(dot(vN,normalize((viewMatrix*vec4(uSun,0.)).xyz)),0.); float mu=max(dot(vN,vV),0.);
-      c=c*(.05+1.15*l)+e; c+=vec3(.45,.6,.9)*pow(1.-mu,3.5)*l*.6; gl_FragColor=vec4(c,1.); }`, { uSun: { value: new THREE.Vector3(1, 0, 0) } }, o.layers);
+      c=c*(.05+1.15*l)+e; c+=vec3(.45,.6,.9)*pow(1.-mu,3.5)*l*.6*uAir; gl_FragColor=vec4(c,1.); }`, { uSun: { value: new THREE.Vector3(1, 0, 0) }, uTint: { value: col(o.tint || '#cfd9e2') }, uAir: { value: AIR[o.look] || 0 } }, o.layers);
+  if (o.look === 'saturn' || o.look === 'uranus') { // кольца: тень планеты падает на них
+    const sat = o.look === 'saturn';
+    b.ring = new THREE.Mesh(new THREE.RingGeometry(sat ? 1.2 : 1.6, sat ? 2.3 : 2.02, 128, 1), new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, uniforms: { uSunL: { value: new THREE.Vector3(1, 0, 0) } },
+      vertexShader: 'varying vec3 vP; void main(){ vP=vec3(position.x,0.,position.y); gl_Position=projectionMatrix*modelViewMatrix*vec4(vP,1.); }',
+      fragmentShader: `varying vec3 vP; uniform vec3 uSunL; float n1(float x){ float i=floor(x),f=fract(x); return mix(fract(sin(i*12.99)*4375.5),fract(sin((i+1.)*12.99)*4375.5),f); }
+        void main(){ float r=length(vP), a, w=fwidth(r), g=.5+(n1(r*46.)-.5)*.6*clamp(1.4-w*46.,0.,1.)+(n1(r*130.)-.5)*.5*clamp(1.4-w*130.,0.,1.); ${sat ? 'a=.16*smoothstep(1.235,1.3,r)+.72*smoothstep(1.51,1.54,r); a*=1.-.96*smoothstep(1.945,1.955,r)*smoothstep(2.03,2.02,r); a*=1.-.3*step(2.02,r); a*=smoothstep(2.275,2.265,r)*(1.-.8*smoothstep(2.21,2.212,r)*smoothstep(2.22,2.218,r)); a*=.7+.45*g;' : 'a=.4*smoothstep(1.995,2.,r)*smoothstep(2.012,2.007,r)+.12*smoothstep(1.75,1.754,r)*smoothstep(1.762,1.758,r);'}
+          float t=dot(vP,uSunL); vec3 q=vP-uSunL*t; float sh=t<0.?smoothstep(.97,1.02,length(q)):1.; vec3 c=${sat ? 'mix(vec3(.62,.53,.42),vec3(.96,.88,.74),g)' : 'vec3(.6,.66,.7)'}*(.08+.92*sh); gl_FragColor=vec4(c,a); }` }));
+    b.ring.renderOrder = 2; b.group.add(b.ring);
+  }
   return finish(b);
 }
 

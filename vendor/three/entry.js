@@ -1,0 +1,2 @@
+// Только нужные части Three.js. Собирается командой из README в three.slim.js.
+export { AdditiveBlending, BackSide, BufferGeometry, CanvasTexture, Color, CustomBlending, DoubleSide, DynamicDrawUsage, Float32BufferAttribute, Group, LineBasicMaterial, LineLoop, LineSegments, Matrix4, Mesh, NormalBlending, OneFactor, OneMinusSrcAlphaFactor, PerspectiveCamera, PlaneGeometry, Points, Quaternion, RingGeometry, Scene, ShaderMaterial, SphereGeometry, Sprite, SpriteMaterial, TextureLoader, Vector3, WebGLRenderer } from './three.module.js';

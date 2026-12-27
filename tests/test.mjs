@@ -10,7 +10,6 @@ for (const o of OBJECTS) {
   assert.ok(CATS[o.cat], o.id); assert.equal(o.facts.length, 3, o.id); assert.ok(o.layers?.length, `${o.id}: нет строения`);
   assert.ok(o.r > 0 && o.d >= 0 && o.ra >= 0 && o.ra < 360 && Math.abs(o.dec) <= 90, o.id);
 }
-TOUR.forEach(t => assert.ok(ids.has(t), t));
 // центр Галактики лежит на оси X, её северный полюс на оси Y
 const gc = toScene(266.405, -28.936, 1), np = toScene(192.8595, 27.1283, 1);
 assert.ok(gc[0] > .9999, gc); assert.ok(np[1] > .9999, np);
@@ -34,5 +33,23 @@ const err = Object.entries(KNOWN).map(([n, R]) => [Math.exp(Math.abs(Math.log(st
 console.log('Ошибка размера: обычная в', err[12][0].toFixed(2), 'раза, наибольшая в', err.at(-1)[0].toFixed(2), err.at(-1)[1]);
 assert.match(starInfo(STARS.find(s => s[6] === 'Dubhe')).kind, /гигант/);
 assert.ok(err[12][0] < 1.3 && err.at(-1)[0] < 2.5);
+// планетные системы
+const { buildSystems, helio, KEPT } = await import('../js/systems.js'), { AU } = await import('../js/data.js'), { readFileSync } = await import('node:fs');
+const E0 = helio('earth', Date.UTC(2026, 0, 3, 17)); assert.ok(Math.abs(Math.hypot(...E0) - .9833) < 2e-4, 'перигелий Земли');
+const lon = id => { const a = helio(id, Date.UTC(2020, 11, 21, 18)), b = helio('earth', Date.UTC(2020, 11, 21, 18)); return Math.atan2(a[1] - b[1], a[0] - b[0]) * 180 / Math.PI; };
+assert.ok(Math.abs(lon('jupiter') - lon('saturn')) < .3, 'великое соединение 21.12.2020 не получилось');
+const byId = Object.fromEntries(OBJECTS.map(o => [o.id, { ...o, P: toScene(o.ra, o.dec, o.d) }])), SY = buildSystems(byId, Date.UTC(2026, 11, 27));
+const all = [...OBJECTS.map(o => byId[o.id]), ...SY.objs]; assert.equal(new Set(all.map(o => o.id)).size, all.length);
+for (const o of SY.objs) {
+  for (const f of ['name', 'kind', 'what', 'why', 'size', 'wiki', 'm']) assert.ok(o[f], `${o.id}: нет ${f}`);
+  assert.ok(CATS[o.cat] && o.r > 0 && o.d >= 0 && o.P.every(Number.isFinite) && o.facts.length === 3, o.id); assert.ok(o.m === 'system' || o.layers.length >= 3, o.id);
+  assert.ok(!/undefined|NaN|null/.test(JSON.stringify([o.name, o.kind, o.what, o.why, o.size, o.facts])), o.id);
+  if (o.m === 'system') { assert.ok(byId[o.host].starOf === o.id && byId[o.host].sys === o.id && o.kids.length); for (const k of o.kids) assert.ok(byId[k].sys === o.id, k); }
+  if (o.a && !o.solar) { const q = Math.hypot(...o.P.map((c, i) => c - o.hostP[i])); assert.ok(Math.abs(q / o.a - 1) < 1e-3, `${o.id}: не на орбите`); }
+}
+assert.ok(Object.values(KEPT).every(k => byId[k].sys)); TOUR.forEach(t => assert.ok(byId[t], t));
+assert.ok(Math.abs(byId.moon.d / 4.0632e-8 - 1) < .01 && Math.abs(byId.sun.d / AU - .983) < .003);
+const slim = readFileSync(new URL('../vendor/three/entry.js', import.meta.url), 'utf8'); for (const f of ['app', 'models']) for (const [, n] of readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8').matchAll(/THREE\.(\w+)/g)) assert.ok(new RegExp(`\\b${n}\\b`).test(slim), `нет в three.slim.js: ${n}`);
+console.log(`Систем: ${SY.objs.filter(o => o.m === 'system').length}, планет и спутников: ${all.filter(o => o.m === 'planet').length}`);
 console.log(`Каталог: ${STARS.length} звёзд`);
 console.log(`Проверено объектов: ${OBJECTS.length}, всё в порядке`);
