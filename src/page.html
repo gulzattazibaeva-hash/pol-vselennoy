@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Пол-Вселенной</title>
+<meta name="description" content="Полёт в 3D от Земли до края видимой Вселенной. Нажми на звезду, туманность или галактику и узнай, что это такое." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@500;700&display=swap" />
+<link rel="stylesheet" href="../css/style.css" />
+<script type="importmap">
+{ "imports": { "three": "../vendor/three/three.module.js" } }
+</script>
+</head>
+<body>
+<canvas id="sky" aria-label="Трёхмерная карта космоса"></canvas>
+<div id="labels"></div>
+<header>
+  <p class="logo">Пол-Вселенной</p>
+  <nav>
+    <button id="find" aria-expanded="false" aria-controls="panel">Найти объект</button>
+    <button id="tourb">Экскурсия</button>
+    <button id="rand">Случайный</button>
+  </nav>
+</header>
+<aside id="panel" hidden aria-label="Поиск объектов">
+  <button class="x" aria-label="Закрыть поиск">×</button>
+  <input id="q" type="search" placeholder="Например, Сириус" aria-label="Название объекта" autocomplete="off" />
+  <div id="cats"></div>
+  <ul id="list"></ul>
+</aside>
+<article id="card" hidden aria-live="polite"></article>
+<div id="tour" hidden><button class="prev">Назад</button><span></span><button class="next">Дальше</button><button class="x" aria-label="Выйти из экскурсии">×</button></div>
+<p id="hint"><span class="pc">Крути мышкой, приближай колёсиком. Нажми на любую точку.</span><span class="ph">Крути пальцем, приближай двумя. Нажми на любую точку.</span></p>
+<footer>
+  <div id="scale"><i></i><span></span></div>
+  <div id="levels"><button>Земля</button><button>Звёзды рядом</button><button>Млечный Путь</button><button>Галактики</button><button>Всё</button></div>
+  <div id="zoom"><button id="out" aria-label="Отдалить">−</button><button id="in" aria-label="Приблизить">+</button></div>
+</footer>
+<div id="loader"><p>Зажигаем звёзды…</p></div>
+<script type="module" src="../js/app.js"></script>
+</body>
+</html>
